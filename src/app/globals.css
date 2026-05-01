@@ -1,0 +1,196 @@
+/* ─── Satoshi Font (Fontshare CDN) ─── */
+@import url("https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&display=swap");
+
+@import "tailwindcss";
+
+/* ─── Design Tokens ──────────────────────────────────────────── */
+:root {
+  /* Surfaces */
+  --color-bg-base: hsl(40, 20%, 97%);
+  --color-bg-subtle: hsl(40, 15%, 93%);
+  --color-bg-muted: hsl(40, 12%, 88%);
+  --color-bg-overlay: hsl(40, 10%, 100%);
+  --color-bg-sidebar: hsl(220, 20%, 11%);
+
+  /* Borders */
+  --color-border: hsl(40, 12%, 84%);
+  --color-border-strong: hsl(40, 10%, 72%);
+
+  /* Text */
+  --color-text-primary: hsl(220, 20%, 14%);
+  --color-text-secondary: hsl(220, 10%, 42%);
+  --color-text-muted: hsl(220, 8%, 62%);
+  --color-text-inverse: hsl(40, 20%, 97%);
+  --color-text-sidebar: hsl(210, 15%, 75%);
+  --color-text-sidebar-active: hsl(0, 0%, 100%);
+
+  /* Teal Primary Accent */
+  --color-primary: hsl(177, 70%, 36%);
+  --color-primary-hover: hsl(177, 70%, 30%);
+  --color-primary-subtle: hsl(177, 60%, 92%);
+  --color-primary-muted: hsl(177, 50%, 80%);
+
+  /* Semantic: Status */
+  --color-success: hsl(142, 60%, 40%);
+  --color-success-subtle: hsl(142, 50%, 92%);
+  --color-warning: hsl(38, 90%, 48%);
+  --color-warning-subtle: hsl(38, 90%, 93%);
+  --color-danger: hsl(0, 72%, 51%);
+  --color-danger-subtle: hsl(0, 80%, 94%);
+  --color-info: hsl(210, 80%, 52%);
+  --color-info-subtle: hsl(210, 80%, 93%);
+
+  /* Sidebar Active */
+  --color-sidebar-active: hsl(177, 60%, 28%);
+  --color-sidebar-hover: hsl(220, 20%, 16%);
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px 0 hsl(220 20% 14% / 0.06);
+  --shadow-md: 0 4px 12px 0 hsl(220 20% 14% / 0.08);
+  --shadow-lg: 0 8px 24px 0 hsl(220 20% 14% / 0.12);
+
+  /* Spacing / Radius */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+}
+
+[data-theme="dark"] {
+  --color-bg-base: hsl(220, 18%, 10%);
+  --color-bg-subtle: hsl(220, 16%, 13%);
+  --color-bg-muted: hsl(220, 14%, 18%);
+  --color-bg-overlay: hsl(220, 16%, 15%);
+  --color-bg-sidebar: hsl(220, 22%, 7%);
+
+  --color-border: hsl(220, 14%, 22%);
+  --color-border-strong: hsl(220, 12%, 32%);
+
+  --color-text-primary: hsl(40, 15%, 92%);
+  --color-text-secondary: hsl(220, 10%, 60%);
+  --color-text-muted: hsl(220, 8%, 45%);
+  --color-text-inverse: hsl(220, 18%, 10%);
+  --color-text-sidebar: hsl(210, 15%, 60%);
+  --color-text-sidebar-active: hsl(0, 0%, 100%);
+
+  --color-primary: hsl(177, 65%, 42%);
+  --color-primary-hover: hsl(177, 65%, 48%);
+  --color-primary-subtle: hsl(177, 40%, 16%);
+  --color-primary-muted: hsl(177, 40%, 28%);
+
+  --color-success: hsl(142, 55%, 45%);
+  --color-success-subtle: hsl(142, 35%, 16%);
+  --color-warning: hsl(38, 85%, 52%);
+  --color-warning-subtle: hsl(38, 60%, 16%);
+  --color-danger: hsl(0, 68%, 58%);
+  --color-danger-subtle: hsl(0, 50%, 16%);
+  --color-info: hsl(210, 75%, 58%);
+  --color-info-subtle: hsl(210, 50%, 16%);
+
+  --color-sidebar-active: hsl(177, 55%, 22%);
+  --color-sidebar-hover: hsl(220, 18%, 14%);
+
+  --shadow-sm: 0 1px 3px 0 hsl(0 0% 0% / 0.25);
+  --shadow-md: 0 4px 12px 0 hsl(0 0% 0% / 0.35);
+  --shadow-lg: 0 8px 24px 0 hsl(0 0% 0% / 0.45);
+}
+
+/* ─── Base Reset ─────────────────────────────────────────────── */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 14px;
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: "Satoshi", system-ui, -apple-system, sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-base);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* ─── Scrollbar ───────────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted);
+}
+
+/* ─── Focus Ring ──────────────────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* ─── Shimmer Animation ───────────────────────────────────────── */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--color-bg-muted) 25%,
+    var(--color-bg-subtle) 50%,
+    var(--color-bg-muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+/* ─── Fade In ─────────────────────────────────────────────────── */
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.2s ease-out forwards;
+}
+
+/* ─── Transition Utilities ────────────────────────────────────── */
+.transition-base {
+  transition: all 0.15s ease;
+}
+
+/* ─── Animated Counter ────────────────────────────────────────── */
+@property --num {
+  syntax: "<integer>";
+  initial-value: 0;
+  inherits: false;
+}
+
+.animate-counter {
+  animation: counter-anim 1.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  counter-reset: num var(--num);
+}
+
+.animate-counter::after {
+  content: counter(num);
+}
+
+@keyframes counter-anim {
+  from {
+    --num: 0;
+  }
+}
+
