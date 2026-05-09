@@ -6,6 +6,8 @@ export const metadata: Metadata = {
   description: "Overview of team tasks, reviews, blockers, and requests.",
 };
 
+export const dynamic = "force-dynamic";
+
 export default function Dashboard() {
   return <DashboardPage />;
 }

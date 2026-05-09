@@ -1,63 +1,62 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { createClient } from "@/lib/supabase/client";
 import { useFilterStore } from "@/store";
+import { SEED_TASKS, SEED_REVIEWS } from "@/lib/seed-data";
+
+export interface KPIStatsData {
+  openTasks: number;
+  overdue: number;
+  pendingReview: number;
+  blocked: number;
+  dueToday: number;
+  myTasksToday: number;
+  // Deltas vs last week (mock)
+  openTasksDelta: number;
+  overdueDelta: number;
+  pendingReviewDelta: number;
+  blockedDelta: number;
+  dueTodayDelta: number;
+  myTasksTodayDelta: number;
+}
 
 export function useKPIStats() {
-  const supabase = createClient();
   const { taskStatus, taskPriority, taskAssignee, searchQuery } = useFilterStore();
 
-  return useQuery({
+  return useQuery<KPIStatsData>({
     queryKey: ["dashboard", "kpi-stats", { taskStatus, taskPriority, taskAssignee, searchQuery }],
     queryFn: async () => {
       const today = new Date().toISOString().split("T")[0];
-      const { data: { session } } = await supabase.auth.getSession();
-      const userId = session?.user?.id;
+      const managerId = "u-lead-01";
 
-      // Helper function to apply filters
-      const applyFilters = (query: any) => {
-        if (taskStatus.length > 0) query = query.in("status", taskStatus);
-        if (taskPriority.length > 0) query = query.in("priority", taskPriority);
-        if (taskAssignee) query = query.eq("assignee_id", taskAssignee);
-        if (searchQuery) query = query.ilike("title", `%${searchQuery}%`);
-        return query;
-      };
+      // Apply filters to tasks
+      let tasks = [...SEED_TASKS];
+      if (taskStatus.length > 0) tasks = tasks.filter(t => taskStatus.includes(t.status));
+      if (taskPriority.length > 0) tasks = tasks.filter(t => taskPriority.includes(t.priority));
+      if (taskAssignee) tasks = tasks.filter(t => t.assignee_id === taskAssignee);
+      if (searchQuery) tasks = tasks.filter(t => t.title.toLowerCase().includes(searchQuery.toLowerCase()));
 
-      // 1. Open Tasks
-      let openQ = supabase.from("tasks").select("*", { count: "exact", head: true }).not("status", "in", '("done","cancelled")');
-      const { count: openTasks } = await applyFilters(openQ);
-
-      // 2. Overdue
-      let overdueQ = supabase.from("tasks").select("*", { count: "exact", head: true }).not("status", "in", '("done","cancelled")').lt("due_date", today);
-      const { count: overdue } = await applyFilters(overdueQ);
-
-      // 3. Pending Review
-      const { count: pendingReview } = await supabase.from("reviews").select("*", { count: "exact", head: true }).eq("status", "pending");
-
-      // 4. Blocked
-      let blockedQ = supabase.from("tasks").select("*", { count: "exact", head: true }).eq("status", "blocked");
-      const { count: blocked } = await applyFilters(blockedQ);
-
-      // 5. Due Today
-      let dueTodayQ = supabase.from("tasks").select("*", { count: "exact", head: true }).not("status", "in", '("done","cancelled")').eq("due_date", today);
-      const { count: dueToday } = await applyFilters(dueTodayQ);
-
-      // 6. My Tasks Today
-      let myTasksToday = 0;
-      if (userId) {
-        let myTasksQ = supabase.from("tasks").select("*", { count: "exact", head: true }).eq("is_personal", true).eq("assignee_id", userId).eq("due_date", today);
-        const { count } = await applyFilters(myTasksQ);
-        myTasksToday = count || 0;
-      }
+      const activeTasks = tasks.filter(t => !["done", "cancelled"].includes(t.status));
+      const overdueTasks = tasks.filter(t => t.due_date && t.due_date < today && !["done", "cancelled"].includes(t.status));
+      const blockedTasks = tasks.filter(t => t.status === "blocked");
+      const dueTodayTasks = tasks.filter(t => t.due_date === today && !["done", "cancelled"].includes(t.status));
+      const myTasksToday = tasks.filter(t => t.is_personal && t.assignee_id === managerId && t.due_date === today);
+      const pendingReviews = SEED_REVIEWS.filter(r => r.status === "pending");
 
       return {
-        openTasks: openTasks || 0,
-        overdue: overdue || 0,
-        pendingReview: pendingReview || 0,
-        blocked: blocked || 0,
-        dueToday: dueToday || 0,
-        myTasksToday,
+        openTasks: activeTasks.length,
+        overdue: overdueTasks.length,
+        pendingReview: pendingReviews.length,
+        blocked: blockedTasks.length,
+        dueToday: dueTodayTasks.length,
+        myTasksToday: myTasksToday.length,
+        // Mock deltas
+        openTasksDelta: 3,
+        overdueDelta: 1,
+        pendingReviewDelta: -1,
+        blockedDelta: 0,
+        dueTodayDelta: 2,
+        myTasksTodayDelta: 0,
       };
     },
     staleTime: 60 * 1000,

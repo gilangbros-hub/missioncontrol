@@ -1,44 +1,41 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { createClient } from "@/lib/supabase/client";
+import { SEED_TASKS, SEED_REVIEWS, SEED_REQUESTS } from "@/lib/seed-data";
+import type { Task, Review, Request } from "@/types/database";
+
+export interface ManagerDecisionsData {
+  blockedTasks: Pick<Task, "id" | "title" | "status" | "priority" | "updated_at">[];
+  reworkReviews: (Pick<Review, "id" | "status" | "severity" | "updated_at"> & { taskTitle: string })[];
+  clarificationRequests: Pick<Request, "id" | "title" | "status" | "priority_score" | "updated_at">[];
+}
 
 export function useManagerDecisions() {
-  const supabase = createClient();
-
-  return useQuery({
+  return useQuery<ManagerDecisionsData>({
     queryKey: ["dashboard", "manager-decisions"],
     queryFn: async () => {
-      const [
-        { data: blockedTasks },
-        { data: reworkReviews },
-        { data: clarificationRequests },
-      ] = await Promise.all([
-        supabase
-          .from("tasks")
-          .select("id, title, status, priority, updated_at")
-          .eq("status", "blocked")
-          .order("updated_at", { ascending: false })
-          .limit(5),
-        supabase
-          .from("reviews")
-          .select("id, status, severity, updated_at, tasks!inner(id, title)")
-          .eq("status", "rework_needed")
-          .order("updated_at", { ascending: false })
-          .limit(5),
-        supabase
-          .from("requests")
-          .select("id, title, status, priority_score, updated_at")
-          .eq("status", "clarification_needed")
-          .order("updated_at", { ascending: false })
-          .limit(5),
-      ]);
+      const blockedTasks = SEED_TASKS
+        .filter(t => t.status === "blocked")
+        .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
+        .slice(0, 5)
+        .map(t => ({ id: t.id, title: t.title, status: t.status, priority: t.priority, updated_at: t.updated_at }));
 
-      return {
-        blockedTasks: (blockedTasks || []) as any[],
-        reworkReviews: (reworkReviews || []) as any[],
-        clarificationRequests: (clarificationRequests || []) as any[],
-      };
+      const reworkReviews = SEED_REVIEWS
+        .filter(r => r.status === "rework_needed")
+        .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
+        .slice(0, 5)
+        .map(r => {
+          const task = SEED_TASKS.find(t => t.id === r.task_id);
+          return { id: r.id, status: r.status, severity: r.severity, updated_at: r.updated_at, taskTitle: task?.title || "Unknown Task" };
+        });
+
+      const clarificationRequests = SEED_REQUESTS
+        .filter(r => r.status === "clarification_needed")
+        .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
+        .slice(0, 5)
+        .map(r => ({ id: r.id, title: r.title, status: r.status, priority_score: r.priority_score, updated_at: r.updated_at }));
+
+      return { blockedTasks, reworkReviews, clarificationRequests };
     },
     staleTime: 60 * 1000,
     refetchInterval: 120 * 1000,

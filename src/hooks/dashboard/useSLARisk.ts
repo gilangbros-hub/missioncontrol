@@ -1,33 +1,31 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { createClient } from "@/lib/supabase/client";
+import { SEED_TASKS } from "@/lib/seed-data";
+
+export interface SLABuckets {
+  under1: number;
+  days1to3: number;
+  days3to7: number;
+  over7: number;
+}
 
 export function useSLARisk() {
-  const supabase = createClient();
-
-  return useQuery({
+  return useQuery<SLABuckets>({
     queryKey: ["dashboard", "sla-risk"],
     queryFn: async () => {
-      const { data: tasks } = await supabase
-        .from("tasks")
-        .select("id, created_at")
-        .not("status", "in", '("done","cancelled")');
+      const activeTasks = SEED_TASKS.filter(t => !["done", "cancelled"].includes(t.status));
 
-      const buckets = {
+      const buckets: SLABuckets = {
         under1: 0,
         days1to3: 0,
         days3to7: 0,
         over7: 0,
       };
 
-      const tasksList = (tasks || []) as any[];
-
-      if (tasksList.length === 0) return buckets;
-
       const now = new Date();
 
-      tasksList.forEach((task) => {
+      activeTasks.forEach((task) => {
         const diffTime = Math.abs(now.getTime() - new Date(task.created_at).getTime());
         const days = diffTime / (1000 * 60 * 60 * 24);
 

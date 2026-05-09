@@ -1,34 +1,32 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { createClient } from "@/lib/supabase/client";
+import { SEED_USERS, SEED_TASKS } from "@/lib/seed-data";
+import type { User } from "@/types/database";
+
+export interface TeamMemberWorkload {
+  user: Pick<User, "id" | "full_name" | "avatar_url" | "role">;
+  statusCounts: {
+    new: number;
+    in_progress: number;
+    waiting_review: number;
+    rework: number;
+    blocked: number;
+  };
+  totalOpen: number;
+  isOverloaded: boolean;
+}
 
 export function useTeamWorkload() {
-  const supabase = createClient();
-
-  return useQuery({
+  return useQuery<TeamMemberWorkload[]>({
     queryKey: ["dashboard", "team-workload"],
     queryFn: async () => {
       const today = new Date().toISOString().split("T")[0];
-      
-      const { data: users } = await supabase
-        .from("users")
-        .select("id, full_name, avatar_url, role")
-        .in("role", ["be", "lead_be"]);
+      const users = SEED_USERS.filter(u => u.role === "be" || u.role === "lead_be");
+      const tasks = SEED_TASKS.filter(t => !["done", "cancelled"].includes(t.status) && t.assignee_id);
 
-      const { data: tasks } = await supabase
-        .from("tasks")
-        .select("id, status, assignee_id, priority, due_date")
-        .not("status", "in", '("done","cancelled")')
-        .not("assignee_id", "is", null);
-
-      const usersList = (users || []) as any[];
-      const tasksList = (tasks || []) as any[];
-
-      if (usersList.length === 0 || tasksList.length === 0) return [];
-
-      return usersList.map((user) => {
-        const userTasks = tasksList.filter((t) => t.assignee_id === user.id);
+      return users.map((user) => {
+        const userTasks = tasks.filter((t) => t.assignee_id === user.id);
         const statusCounts = {
           new: 0,
           in_progress: 0,
@@ -43,11 +41,7 @@ export function useTeamWorkload() {
           if (task.status in statusCounts) {
             statusCounts[task.status as keyof typeof statusCounts]++;
           }
-          if (
-            task.priority === "critical" &&
-            task.due_date &&
-            task.due_date < today
-          ) {
+          if (task.priority === "critical" && task.due_date && task.due_date < today) {
             hasCriticalOverdue = true;
           }
         });
@@ -56,7 +50,7 @@ export function useTeamWorkload() {
         const isOverloaded = totalOpen > 5 || hasCriticalOverdue;
 
         return {
-          user,
+          user: { id: user.id, full_name: user.full_name, avatar_url: user.avatar_url, role: user.role },
           statusCounts,
           totalOpen,
           isOverloaded,

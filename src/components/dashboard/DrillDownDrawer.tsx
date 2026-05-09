@@ -2,9 +2,8 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { createClient } from "@/lib/supabase/client";
+import { SEED_TASKS, SEED_USERS } from "@/lib/seed-data";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { PriorityBadge } from "@/components/ui/priority-badge";
 import { format } from "date-fns";
@@ -15,30 +14,41 @@ interface DrillDownDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
-  filterParams: any; // Simplified for this prompt
+  filterParams: Record<string, unknown>;
 }
 
 export function DrillDownDrawer({ open, onOpenChange, title, filterParams }: DrillDownDrawerProps) {
-  const supabase = createClient();
-
   const { data: tasks, isLoading } = useQuery({
     queryKey: ["drilldown", filterParams],
-    queryFn: async (): Promise<any[]> => {
-      let query = supabase.from("tasks").select("*, assignee:users!assignee_id(full_name)");
-      
-      // Apply generic filters (this will be more advanced in real use)
-      if (filterParams.status) query = query.in("status", Array.isArray(filterParams.status) ? filterParams.status : [filterParams.status]);
-      if (filterParams.priority) query = query.in("priority", Array.isArray(filterParams.priority) ? filterParams.priority : [filterParams.priority]);
+    queryFn: async () => {
+      const today = new Date().toISOString().split("T")[0];
+      let filtered = [...SEED_TASKS];
+
+      if (filterParams.status) {
+        const statuses = Array.isArray(filterParams.status) ? filterParams.status : [filterParams.status];
+        filtered = filtered.filter(t => statuses.includes(t.status));
+      }
+      if (filterParams.priority) {
+        const priorities = Array.isArray(filterParams.priority) ? filterParams.priority : [filterParams.priority];
+        filtered = filtered.filter(t => priorities.includes(t.priority));
+      }
       if (filterParams.isOverdue) {
-        query = query.lt("due_date", new Date().toISOString().split("T")[0]).not("status", "in", '("done","cancelled")');
+        filtered = filtered.filter(t => t.due_date && t.due_date < today && !["done", "cancelled"].includes(t.status));
       }
       if (filterParams.dueToday) {
-        query = query.eq("due_date", new Date().toISOString().split("T")[0]).not("status", "in", '("done","cancelled")');
+        filtered = filtered.filter(t => t.due_date === today && !["done", "cancelled"].includes(t.status));
       }
-      if (filterParams.assignee_id) query = query.eq("assignee_id", filterParams.assignee_id);
-      
-      const { data } = await query;
-      return data || [];
+      if (filterParams.assignee_id) {
+        filtered = filtered.filter(t => t.assignee_id === filterParams.assignee_id);
+      }
+      if (filterParams.isPersonal) {
+        filtered = filtered.filter(t => t.is_personal);
+      }
+
+      return filtered.map(t => ({
+        ...t,
+        assigneeName: SEED_USERS.find(u => u.id === t.assignee_id)?.full_name || "Unassigned",
+      }));
     },
     enabled: open,
   });
@@ -47,16 +57,16 @@ export function DrillDownDrawer({ open, onOpenChange, title, filterParams }: Dri
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/40 z-50 animate-fade-in backdrop-blur-sm" />
-        <Dialog.Content className="fixed right-0 top-0 h-full w-full max-w-xl bg-[var(--color-bg-base)] z-50 shadow-2xl flex flex-col transition-transform duration-300 translate-x-0 data-[state=closed]:translate-x-full">
+        <Dialog.Content className="fixed right-0 top-0 h-full w-full max-w-xl bg-[var(--color-bg-base)] z-50 shadow-2xl flex flex-col">
           <div className="flex items-center justify-between p-4 border-b border-[var(--color-border)]">
             <Dialog.Title className="text-lg font-600 text-[var(--color-text-primary)]">
               {title}
             </Dialog.Title>
-            <Dialog.Close className="h-8 w-8 flex items-center justify-center rounded-lg hover:bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)]">
+            <Dialog.Close className="h-8 w-8 flex items-center justify-center rounded-lg hover:bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)] transition-colors">
               <X className="h-5 w-5" />
             </Dialog.Close>
           </div>
-          
+
           <div className="flex-1 overflow-y-auto p-4 bg-[var(--color-bg-subtle)]">
             {isLoading ? (
               <div className="space-y-3">
@@ -75,17 +85,15 @@ export function DrillDownDrawer({ open, onOpenChange, title, filterParams }: Dri
                       <StatusBadge status={task.status} size="sm" />
                     </div>
                     <div className="mt-3 flex flex-wrap gap-3 text-xs text-[var(--color-text-muted)]">
-                      <div className="flex items-center gap-1.5">
-                        <PriorityBadge priority={task.priority} size="sm" />
-                      </div>
+                      <PriorityBadge priority={task.priority} size="sm" />
                       <div className="flex items-center gap-1.5">
                         <span className="font-500">Assignee:</span>
-                        <span>{(task.assignee as any)?.full_name || "Unassigned"}</span>
+                        <span>{task.assigneeName}</span>
                       </div>
                       {task.due_date && (
                         <div className="flex items-center gap-1.5">
                           <span className="font-500">Due:</span>
-                          <span>{format(new Date(task.due_date), "MMM d, yyyy")}</span>
+                          <span className="tabular-nums">{format(new Date(task.due_date), "MMM d, yyyy")}</span>
                         </div>
                       )}
                     </div>
@@ -94,6 +102,13 @@ export function DrillDownDrawer({ open, onOpenChange, title, filterParams }: Dri
               </div>
             )}
           </div>
+
+          {/* Footer with count */}
+          {tasks && tasks.length > 0 && (
+            <div className="p-3 border-t border-[var(--color-border)] text-xs text-[var(--color-text-muted)] text-center">
+              {tasks.length} task{tasks.length !== 1 ? "s" : ""} found
+            </div>
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

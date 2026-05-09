@@ -1,38 +1,34 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { createClient } from "@/lib/supabase/client";
+import { SEED_USERS, SEED_REVIEWS } from "@/lib/seed-data";
+import type { User } from "@/types/database";
+
+export interface ReviewerQueueItem {
+  reviewer: Pick<User, "id" | "full_name" | "avatar_url">;
+  pendingCount: number;
+  oldestDays: number;
+  isAtRisk: boolean;
+}
 
 export function useReviewQueue() {
-  const supabase = createClient();
-
-  return useQuery({
+  return useQuery<ReviewerQueueItem[]>({
     queryKey: ["dashboard", "review-queue"],
     queryFn: async () => {
-      const { data: users } = await supabase
-        .from("users")
-        .select("id, full_name, avatar_url")
-        .eq("role", "qc");
+      const qcUsers = SEED_USERS.filter(u => u.role === "qc");
+      const pendingReviews = SEED_REVIEWS.filter(r => r.status === "pending");
 
-      const { data: reviews } = await supabase
-        .from("reviews")
-        .select("id, reviewer_id, status, created_at, reviewed_at")
-        .eq("status", "pending");
-
-      const usersList = (users || []) as any[];
-      const reviewsList = (reviews || []) as any[];
-
-      if (usersList.length === 0 || reviewsList.length === 0) return [];
+      if (qcUsers.length === 0 || pendingReviews.length === 0) return [];
 
       const now = new Date();
 
-      return usersList.map((reviewer) => {
-        const reviewerReviews = reviewsList.filter((r) => r.reviewer_id === reviewer.id);
+      return qcUsers.map((reviewer) => {
+        const reviewerReviews = pendingReviews.filter((r) => r.reviewer_id === reviewer.id);
         const count = reviewerReviews.length;
-        
+
         let oldestDays = 0;
         if (count > 0) {
-          const oldestReview = reviewerReviews.reduce((oldest, current) => 
+          const oldestReview = reviewerReviews.reduce((oldest, current) =>
             new Date(current.created_at) < new Date(oldest.created_at) ? current : oldest
           );
           const diffTime = Math.abs(now.getTime() - new Date(oldestReview.created_at).getTime());
@@ -42,7 +38,7 @@ export function useReviewQueue() {
         const isAtRisk = oldestDays > 2;
 
         return {
-          reviewer,
+          reviewer: { id: reviewer.id, full_name: reviewer.full_name, avatar_url: reviewer.avatar_url },
           pendingCount: count,
           oldestDays,
           isAtRisk,

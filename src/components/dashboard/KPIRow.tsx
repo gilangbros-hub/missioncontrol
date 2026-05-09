@@ -5,7 +5,7 @@ import { KPICard } from "@/components/ui/kpi-card";
 import { useKPIStats } from "@/hooks/dashboard/useKPIStats";
 import { DrillDownDrawer } from "./DrillDownDrawer";
 import {
-  CheckSquare, AlertTriangle, GitPullRequest, 
+  CheckSquare, AlertTriangle, GitPullRequest,
   Shield, CalendarClock, User
 } from "lucide-react";
 import { SkeletonCard } from "@/components/ui/skeleton";
@@ -14,16 +14,16 @@ import { ErrorState } from "@/components/ui/error-state";
 export function KPIRow() {
   const { data: stats, isLoading, isError, refetch } = useKPIStats();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [drawerConfig, setDrawerConfig] = useState({ title: "", filterParams: {} });
+  const [drawerConfig, setDrawerConfig] = useState({ title: "", filterParams: {} as Record<string, unknown> });
 
-  const openDrawer = (title: string, filterParams: any) => {
+  const openDrawer = (title: string, filterParams: Record<string, unknown>) => {
     setDrawerConfig({ title, filterParams });
     setDrawerOpen(true);
   };
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
         {Array.from({ length: 6 }).map((_, i) => (
           <SkeletonCard key={i} lines={2} className="animate-fade-in" style={{ animationDelay: `${i * 100}ms` }} />
         ))}
@@ -35,77 +35,85 @@ export function KPIRow() {
     return <ErrorState onRetry={() => refetch()} title="Failed to load KPIs" message="Could not aggregate dashboard data." />;
   }
 
+  const kpis = [
+    {
+      title: "Open Tasks",
+      value: stats?.openTasks ?? 0,
+      delta: stats?.openTasksDelta,
+      deltaLabel: "vs last week",
+      icon: CheckSquare,
+      colorVariant: "teal" as const,
+      filterParams: { status: ["new", "in_progress", "waiting_review", "rework", "blocked"] },
+    },
+    {
+      title: "Overdue",
+      value: stats?.overdue ?? 0,
+      delta: stats?.overdueDelta,
+      deltaLabel: "since yesterday",
+      icon: AlertTriangle,
+      colorVariant: "red" as const,
+      filterParams: { isOverdue: true },
+    },
+    {
+      title: "Pending Review",
+      value: stats?.pendingReview ?? 0,
+      delta: stats?.pendingReviewDelta,
+      deltaLabel: "vs last week",
+      icon: GitPullRequest,
+      colorVariant: "amber" as const,
+      filterParams: { status: ["waiting_review"] },
+    },
+    {
+      title: "Blocked",
+      value: stats?.blocked ?? 0,
+      delta: stats?.blockedDelta,
+      deltaLabel: "vs last week",
+      icon: Shield,
+      colorVariant: "red" as const,
+      filterParams: { status: ["blocked"] },
+    },
+    {
+      title: "Due Today",
+      value: stats?.dueToday ?? 0,
+      delta: stats?.dueTodayDelta,
+      deltaLabel: "vs yesterday",
+      icon: CalendarClock,
+      colorVariant: "blue" as const,
+      filterParams: { dueToday: true },
+    },
+    {
+      title: "My Tasks Today",
+      value: stats?.myTasksToday ?? 0,
+      delta: stats?.myTasksTodayDelta,
+      deltaLabel: "vs yesterday",
+      icon: User,
+      colorVariant: "teal" as const,
+      filterParams: { dueToday: true, isPersonal: true },
+    },
+  ];
+
   return (
     <>
-      <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
-        <div style={{ "--target": stats?.openTasks || 0 } as any} className="contents">
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+        {kpis.map((kpi) => (
           <KPICard
-            title="Open Tasks"
-            value={<span className="animate-counter text-3xl tabular-nums" />}
-            delta={3} deltaLabel="this week"
-            icon={CheckSquare}
-            colorVariant="teal"
-            onClick={() => openDrawer("Open Tasks", { status: ["new", "in_progress", "waiting_review", "rework", "blocked"] })}
+            key={kpi.title}
+            title={kpi.title}
+            value={kpi.value}
+            delta={kpi.delta}
+            deltaLabel={kpi.deltaLabel}
+            icon={kpi.icon}
+            colorVariant={kpi.colorVariant}
+            onClick={() => openDrawer(kpi.title, kpi.filterParams)}
           />
-        </div>
-        
-        <div style={{ "--target": stats?.overdue || 0 } as any} className="contents">
-          <KPICard
-            title="Overdue"
-            value={<span className="animate-counter text-3xl tabular-nums" />}
-            delta={1} deltaLabel="since yesterday"
-            icon={AlertTriangle}
-            colorVariant="red"
-            onClick={() => openDrawer("Overdue Tasks", { isOverdue: true })}
-          />
-        </div>
-
-        <div style={{ "--target": stats?.pendingReview || 0 } as any} className="contents">
-          <KPICard
-            title="Pending Review"
-            value={<span className="animate-counter text-3xl tabular-nums" />}
-            icon={GitPullRequest}
-            colorVariant="amber"
-            onClick={() => openDrawer("Pending Reviews", { status: "waiting_review" })} // We can filter tasks by waiting_review
-          />
-        </div>
-
-        <div style={{ "--target": stats?.blocked || 0 } as any} className="contents">
-          <KPICard
-            title="Blocked"
-            value={<span className="animate-counter text-3xl tabular-nums" />}
-            icon={Shield}
-            colorVariant="red"
-            onClick={() => openDrawer("Blocked Tasks", { status: "blocked" })}
-          />
-        </div>
-
-        <div style={{ "--target": stats?.dueToday || 0 } as any} className="contents">
-          <KPICard
-            title="Due Today"
-            value={<span className="animate-counter text-3xl tabular-nums" />}
-            icon={CalendarClock}
-            colorVariant="blue"
-            onClick={() => openDrawer("Tasks Due Today", { dueToday: true })}
-          />
-        </div>
-
-        <div style={{ "--target": stats?.myTasksToday || 0 } as any} className="contents">
-          <KPICard
-            title="My Tasks Today"
-            value={<span className="animate-counter text-3xl tabular-nums" />}
-            icon={User}
-            colorVariant="teal"
-            onClick={() => openDrawer("My Tasks Today", { dueToday: true })} // Ideally filter by assignee and is_personal
-          />
-        </div>
+        ))}
       </div>
 
-      <DrillDownDrawer 
-        open={drawerOpen} 
-        onOpenChange={setDrawerOpen} 
-        title={drawerConfig.title} 
-        filterParams={drawerConfig.filterParams} 
+      <DrillDownDrawer
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        title={drawerConfig.title}
+        filterParams={drawerConfig.filterParams}
       />
     </>
   );

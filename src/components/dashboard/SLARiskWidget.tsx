@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 export function SLARiskWidget() {
   const { data: buckets, isLoading, isError, refetch } = useSLARisk();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [drawerConfig, setDrawerConfig] = useState({ title: "", filterParams: {} });
+  const [drawerConfig, setDrawerConfig] = useState({ title: "", filterParams: {} as Record<string, unknown> });
 
   if (isLoading) return <SkeletonCard lines={2} className="animate-fade-in" style={{ animationDelay: "300ms" }} />;
   if (isError) return <ErrorState onRetry={() => refetch()} title="Failed to load SLA risk" />;
@@ -26,8 +26,7 @@ export function SLARiskWidget() {
   const total = items.reduce((acc, curr) => acc + curr.count, 0) || 1;
 
   const openDrawer = (label: string) => {
-    // Basic filter logic, real app would pass specific date ranges
-    setDrawerConfig({ title: `Tasks Age: ${label}`, filterParams: {} });
+    setDrawerConfig({ title: `Tasks Age: ${label}`, filterParams: { status: ["new", "in_progress", "waiting_review", "rework", "blocked"] } });
     setDrawerOpen(true);
   };
 
@@ -35,32 +34,42 @@ export function SLARiskWidget() {
     <>
       <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-overlay)] p-4 shadow-[var(--shadow-sm)]">
         <SectionHeader title="SLA Risk (Open Tasks Aging)" />
-        
-        <div className="mt-5 flex gap-1 h-3 rounded-full overflow-hidden bg-[var(--color-bg-subtle)]">
+
+        {/* Progress bar */}
+        <div className="mt-5 flex gap-0.5 h-3 rounded-full overflow-hidden bg-[var(--color-bg-subtle)]">
           {items.map((item, i) => (
-            <div key={i} style={{ width: `${(item.count / total) * 100}%` }} className={cn("transition-all", item.color)} title={`${item.label}: ${item.count}`} />
+            item.count > 0 && (
+              <div
+                key={i}
+                style={{ width: `${(item.count / total) * 100}%` }}
+                className={cn("transition-all duration-500", item.color)}
+                title={`${item.label}: ${item.count}`}
+              />
+            )
           ))}
         </div>
 
+        {/* Bucket buttons */}
         <div className="mt-4 grid grid-cols-4 gap-2 text-center">
           {items.map((item, i) => (
-            <button 
-              key={i} 
+            <button
+              key={i}
               onClick={() => openDrawer(item.label)}
-              className="flex flex-col items-center p-1 rounded hover:bg-[var(--color-bg-subtle)] transition-colors"
+              aria-label={`${item.count} tasks aged ${item.label}`}
+              className="flex flex-col items-center p-1.5 rounded-lg hover:bg-[var(--color-bg-subtle)] transition-colors"
             >
-              <span className={cn("text-lg font-700", item.text)}>{item.count}</span>
+              <span className={cn("text-lg font-700 tabular-nums", item.text)}>{item.count}</span>
               <span className="text-[10px] font-500 text-[var(--color-text-secondary)] whitespace-nowrap">{item.label}</span>
             </button>
           ))}
         </div>
       </div>
 
-      <DrillDownDrawer 
-        open={drawerOpen} 
-        onOpenChange={setDrawerOpen} 
-        title={drawerConfig.title} 
-        filterParams={drawerConfig.filterParams} 
+      <DrillDownDrawer
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        title={drawerConfig.title}
+        filterParams={drawerConfig.filterParams}
       />
     </>
   );
